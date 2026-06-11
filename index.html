@@ -364,13 +364,13 @@
 <body>
     <div class="doc-wrapper">
         <h1>AI Interviewer — System Architecture</h1>
-<p>Whole-system architecture reference for the AI Interviewer platform (Somnio InterviewOS). This document describes the complete technical implementation of the interactive AI interviewer (SIA) — a platform that enables companies to conduct structured technical interviews with an AI-powered virtual avatar, generate traceable assessment reports, and manage candidate pipelines through an executive HR dashboard.</p>
+<p>Whole-system architecture reference for the AI Interviewer platform. This document describes the complete technical implementation of the interactive AI interviewer (SIA) — a platform that enables companies to conduct structured technical interviews with an AI-powered virtual avatar, generate traceable assessment reports, and manage candidate pipelines through an executive HR dashboard.</p>
 <hr />
 <h2>1. Product Overview</h2>
 <p>AI Interviewer is an end-to-end AI-powered technical hiring platform. It covers the full lifecycle from candidate invitation to executive decision support:</p>
 <ol>
 <li><strong>Candidate Portal</strong> — A candidate receives a unique link, reviews the job description and interview rules, accepts legal consent (data processing authorization), and enters the interview room.</li>
-<li><strong>AI Interview Engine (SIA)</strong> — An interactive virtual avatar named SIA (Somnio Interview Agent) conducts a structured technical interview in real time. SIA uses adaptive follow-up questioning, requests concrete examples, and evaluates technical depth across multiple competency dimensions.</li>
+<li><strong>AI Interview Engine (SIA)</strong> — An interactive virtual avatar named SIA conducts a structured technical interview in real time. SIA uses adaptive follow-up questioning, requests concrete examples, and evaluates technical depth across multiple competency dimensions.</li>
 <li><strong>Assessment Engine</strong> — After the interview, the system generates a structured, evidence-based evaluation report using GPT-4o (with a deterministic rubric-based fallback). The report includes scores, strengths with literal quotes, weaknesses, risk flags, and a recommendation for RRHH.</li>
 <li><strong>Browser Integrity Gate</strong> — During the interview, the system actively monitors browser-level telemetry (tab switches, pastes, fullscreen exits, DevTools) and enforces a deterministic scoring system that can auto-invalidate sessions exhibiting fraud-like behavior.</li>
 <li><strong>Executive HR Dashboard</strong> — Recruiters and hiring managers access a decision panel listing all past interviews with normalized scores (0–100), automated recommendations (Advance / Review / Not Advance), integrity audit status, and full drill-down reports with blind transcripts.</li>
