@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>AI Interviewer — System Architecture</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+        
+        @page {
+            size: A4;
+            margin: 0;
+        }
+        
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: #1F2937;
+            line-height: 1.75;
+            font-size: 10.5pt;
+            margin: 0;
+            padding: 16px 24px;
+            background: #F3F4F6;
+            min-height: 100vh;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        .doc-wrapper {
+            max-width: 880px;
+            margin: 0 auto;
+            padding: 10px 0;
+        }
+        
+        /* ── Section Cards ── */
+        .section-card {
+            background: #ffffff;
+            border-radius: 16px;
+            border: 1px solid #E5E7EB;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+            padding: 36px 40px;
+            margin-bottom: 20px;
+        }
+
+        /* ── Headings ── */
+        h1, h2, h3, h4 {
+            color: #111827;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            page-break-after: avoid;
+            break-after: avoid;
+            margin-top: 0;
+        }
+        
+        h1 {
+            font-size: 34pt;
+            line-height: 1.1;
+            margin-bottom: 12px;
+            padding: 0;
+            border: none;
+            text-align: center;
+            color: #111827;
+            font-weight: 900;
+        }
+
+        .doc-wrapper > p:first-of-type {
+            text-align: center;
+            font-size: 11.5pt;
+            color: #6B7280;
+            font-weight: 400;
+            margin-bottom: 32px;
+            line-height: 1.7;
+        }
+        
+        h2 {
+            font-size: 20pt;
+            margin-bottom: 20px;
+            padding-bottom: 0;
+            border: none;
+            position: relative;
+            color: #111827;
+        }
+
+        h2::after {
+            content: '';
+            display: block;
+            width: 48px;
+            height: 4px;
+            background: #3B5BDB;
+            border-radius: 2px;
+            margin-top: 10px;
+        }
+        
+        h3 {
+            font-size: 13pt;
+            margin-top: 26px;
+            margin-bottom: 10px;
+            color: #1F2937;
+            font-weight: 700;
+        }
+        
+        h4 {
+            font-size: 11pt;
+            margin-top: 18px;
+            margin-bottom: 8px;
+            color: #374151;
+            font-weight: 700;
+        }
+        
+        /* ── Body text ── */
+        p {
+            margin-top: 0;
+            margin-bottom: 14px;
+            text-align: left;
+            color: #4B5563;
+        }
+
+        strong {
+            font-weight: 700;
+            color: #111827;
+        }
+        
+        ul, ol {
+            margin-top: 0;
+            margin-bottom: 14px;
+            padding-left: 22px;
+        }
+        
+        li {
+            margin-bottom: 5px;
+            color: #4B5563;
+        }
+
+        li strong {
+            color: #111827;
+        }
+        
+        /* ── Tables ── */
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-top: 14px;
+            margin-bottom: 20px;
+            page-break-inside: avoid;
+            font-size: 9.5pt;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #E5E7EB;
+        }
+        
+        th, td {
+            padding: 11px 16px;
+            text-align: left;
+            border-bottom: 1px solid #F3F4F6;
+        }
+
+        th {
+            background: #F9FAFB;
+            font-weight: 700;
+            color: #374151;
+            border-bottom: 2px solid #E5E7EB;
+            font-size: 8.5pt;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        td {
+            background: #ffffff;
+            color: #4B5563;
+        }
+        
+        tr:nth-child(even) td {
+            background: #FAFBFC;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+        
+        /* ── Code Blocks ── */
+        pre {
+            background: #1F2937;
+            border: none;
+            border-radius: 12px;
+            padding: 20px 22px;
+            overflow-x: auto;
+            margin-top: 14px;
+            margin-bottom: 18px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        /* Override: Mermaid pre blocks must NOT be dark */
+        pre.mermaid {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+        
+        code {
+            font-family: 'JetBrains Mono', 'Fira Code', 'SF Mono', 'Courier New', monospace;
+            font-size: 9pt;
+        }
+
+        p code, li code, td code {
+            background: #EEF2FF;
+            color: #3B5BDB;
+            padding: 2px 7px;
+            border-radius: 5px;
+            font-size: 9pt;
+            font-weight: 500;
+            border: 1px solid #DBEAFE;
+        }
+        
+        pre code {
+            background-color: transparent;
+            padding: 0;
+            color: #D1D5DB;
+            border: none;
+        }
+        
+        /* ── Horizontal rules ── */
+        hr {
+            border: 0;
+            height: 0;
+            margin: 8px 0;
+            page-break-after: avoid;
+        }
+        
+        /* ── Mermaid Diagrams ── */
+        .mermaid-container {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+            width: 100%;
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 28px 20px;
+            border: 1px solid #E5E7EB;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        }
+        
+        .mermaid {
+            font-family: 'Inter', sans-serif !important;
+            width: 100%;
+            max-width: 790px;
+        }
+
+        .mermaid svg {
+            font-size: 14px !important;
+        }
+        
+        .page-break {
+            page-break-before: always;
+        }
+    </style>
+    <!-- Load Mermaid.js -->
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+        mermaid.initialize({ 
+            startOnLoad: true,
+            theme: 'base',
+            flowchart: { useMaxWidth: true, htmlLabels: true, curve: 'basis' },
+            sequence: { 
+                useMaxWidth: true, 
+                actorMargin: 50,
+                messageFontSize: 13,
+                noteFontSize: 13,
+                actorFontSize: 14,
+                width: 180,
+                height: 50,
+                boxMargin: 8,
+                messageMargin: 40
+            },
+            themeVariables: {
+                fontFamily: 'Inter, sans-serif',
+                fontSize: '14px',
+                primaryColor: '#EEF2FF',
+                primaryTextColor: '#1F2937',
+                primaryBorderColor: '#3B5BDB',
+                lineColor: '#3B5BDB',
+                secondaryColor: '#F0F4FF',
+                tertiaryColor: '#F9FAFB',
+                background: '#ffffff',
+                mainBkg: '#ffffff',
+                noteBkgColor: '#EEF2FF',
+                noteTextColor: '#1F2937',
+                noteBorderColor: '#93A3F8',
+                actorBkg: '#EEF2FF',
+                actorBorder: '#3B5BDB',
+                actorTextColor: '#1F2937',
+                actorLineColor: '#3B5BDB',
+                signalColor: '#1F2937',
+                signalTextColor: '#1F2937',
+                labelBoxBkgColor: '#EEF2FF',
+                labelBoxBorderColor: '#93A3F8',
+                labelTextColor: '#1F2937',
+                loopTextColor: '#1F2937',
+                activationBorderColor: '#3B5BDB',
+                activationBkgColor: '#EEF2FF',
+                sequenceNumberColor: '#ffffff'
+            }
+        });
+    </script>
+    <script>
+        // After DOM loaded, wrap each section (h2 + its content) in a card div
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(function() {
+                const wrapper = document.querySelector('.doc-wrapper');
+                if (!wrapper) return;
+
+                const children = Array.from(wrapper.children);
+                let currentCard = null;
+                let newContent = [];
+
+                // Extract h1 and subtitle first
+                for (let i = 0; i < children.length; i++) {
+                    const el = children[i];
+                    if (el.tagName === 'H1') {
+                        newContent.push(el);
+                        continue;
+                    }
+                    if (el.tagName === 'HR' && !currentCard) {
+                        // Skip top-level HRs between sections
+                        continue;
+                    }
+                    if (el.tagName === 'H2') {
+                        // Close previous card
+                        if (currentCard) {
+                            newContent.push(currentCard);
+                        }
+                        currentCard = document.createElement('div');
+                        currentCard.className = 'section-card';
+                        currentCard.appendChild(el);
+                        continue;
+                    }
+                    if (currentCard) {
+                        if (el.tagName === 'HR') {
+                            // HR means end of section
+                            newContent.push(currentCard);
+                            currentCard = null;
+                        } else {
+                            currentCard.appendChild(el);
+                        }
+                    } else {
+                        // Content before first h2 (subtitle paragraph)
+                        newContent.push(el);
+                    }
+                }
+                if (currentCard) {
+                    newContent.push(currentCard);
+                }
+
+                wrapper.innerHTML = '';
+                newContent.forEach(el => wrapper.appendChild(el));
+            }, 200);
+        });
+    </script>
+</head>
+<body>
+    <div class="doc-wrapper">
+        <h1>AI Interviewer — System Architecture</h1>
+<p>Whole-system architecture reference for the AI Interviewer platform (Somnio InterviewOS). This document describes the complete technical implementation of the interactive AI interviewer (SIA) — a platform that enables companies to conduct structured technical interviews with an AI-powered virtual avatar, generate traceable assessment reports, and manage candidate pipelines through an executive HR dashboard.</p>
+<hr />
+<h2>1. Product Overview</h2>
+<p>AI Interviewer is an end-to-end AI-powered technical hiring platform. It covers the full lifecycle from candidate invitation to executive decision support:</p>
+<ol>
+<li><strong>Candidate Portal</strong> — A candidate receives a unique link, reviews the job description and interview rules, accepts legal consent (data processing authorization), and enters the interview room.</li>
+<li><strong>AI Interview Engine (SIA)</strong> — An interactive virtual avatar named SIA (Somnio Interview Agent) conducts a structured technical interview in real time. SIA uses adaptive follow-up questioning, requests concrete examples, and evaluates technical depth across multiple competency dimensions.</li>
+<li><strong>Assessment Engine</strong> — After the interview, the system generates a structured, evidence-based evaluation report using GPT-4o (with a deterministic rubric-based fallback). The report includes scores, strengths with literal quotes, weaknesses, risk flags, and a recommendation for RRHH.</li>
+<li><strong>Browser Integrity Gate</strong> — During the interview, the system actively monitors browser-level telemetry (tab switches, pastes, fullscreen exits, DevTools) and enforces a deterministic scoring system that can auto-invalidate sessions exhibiting fraud-like behavior.</li>
+<li><strong>Executive HR Dashboard</strong> — Recruiters and hiring managers access a decision panel listing all past interviews with normalized scores (0–100), automated recommendations (Advance / Review / Not Advance), integrity audit status, and full drill-down reports with blind transcripts.</li>
+</ol>
+<p>The system has two deployable units:</p>
+<ul>
+<li><strong>Frontend</strong> — Flutter web application serving both the candidate interview experience and the recruiter dashboard.</li>
+<li><strong>Backend</strong> — Python FastAPI server handling AI orchestration, session management, integrity tracking, assessment generation, and local persistence.</li>
+</ul>
+<hr />
+<h2>2. System Context</h2>
+<div class="mermaid-container"><pre class="mermaid">graph TD
+    %% Actors
+    Candidate([Candidate])
+    Recruiter([Recruiter / HR])
+    TechLead([Tech Lead])
+
+    subgraph FE [Flutter Web Application]
+        CandidatePortal["Candidate Portal<br>(Consent, Preparation, Rules)"]
+        InterviewRoom["Interview Room<br>(SIA Avatar, Audio, Transcript, Integrity)"]
+        Dashboard["Executive Dashboard<br>(Decision Panel, Metrics)"]
+        ReportView["Report Detail<br>(Score, Evidence, Transcript, Audit)"]
+    end
+
+    subgraph BE [FastAPI Python Backend]
+        RealtimeRouter["Realtime Router<br>(/session, /sdp)"]
+        InterviewRouter["Interview Router<br>(/chat, /evaluate, /reports)"]
+        IntegrityRouter["Integrity Router<br>(/integrity/*)"]
+    end
+
+    subgraph AI [AI Services]
+        RealtimeAPI["OpenAI Realtime WebRTC API<br>(gpt-4o-mini-realtime-preview)"]
+        ChatAPI["OpenAI Chat Completions<br>(gpt-4o, gpt-4o-mini)"]
+        TTSAPI["OpenAI TTS<br>(tts-1, voice: alloy)"]
+    end
+
+    subgraph DB [Persistence]
+        ReportsDB[("reports.json<br>(Local database)")]
+        MemoryStore[("In-memory Session Store<br>(Integrity state)")]
+    end
+
+    %% Candidate flow
+    Candidate -->|"Opens link & accepts consent"| CandidatePortal
+    CandidatePortal -->|"Starts interview"| InterviewRoom
+    InterviewRoom -->|"Speech (WebRTC direct)"| RealtimeAPI
+    InterviewRoom -->|"Request token & SDP proxy"| RealtimeRouter
+    InterviewRoom -->|"Log browser events"| IntegrityRouter
+    InterviewRoom -->|"Submit transcript"| InterviewRouter
+
+    %% Recruiter flow
+    Recruiter -->|"Views candidates & scores"| Dashboard
+    TechLead -->|"Reviews evidence & transcript"| ReportView
+    Dashboard -->|"Fetch reports"| InterviewRouter
+    ReportView -->|"Fetch report detail"| InterviewRouter
+
+    %% Backend to AI
+    RealtimeRouter -->|"Fetch ephemeral tokens"| RealtimeAPI
+    InterviewRouter -->|"Assessment (gpt-4o JSON mode)"| ChatAPI
+    InterviewRouter -->|"TTS fallback audio"| TTSAPI
+
+    %% Persistence
+    InterviewRouter -->|"Read/Write"| ReportsDB
+    IntegrityRouter -->|"Read/Write"| MemoryStore
+</pre></div>
+<hr />
+<h2>3. Functional Modules</h2>
+<p>The platform is organized into six functional modules:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">Module</th>
+<th style="text-align:left">Purpose</th>
+<th style="text-align:left">Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Candidate Portal</strong></td>
+<td style="text-align:left">Link-based access, consent gate, preparation instructions, role/skill briefing</td>
+<td style="text-align:left">✅ Implemented</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>AI Interview Engine (SIA)</strong></td>
+<td style="text-align:left">Real-time voice interview with adaptive follow-ups, WebRTC audio, interactive avatar, live transcription</td>
+<td style="text-align:left">✅ Implemented</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Assessment Engine</strong></td>
+<td style="text-align:left">Structured evaluation using GPT-4o with JSON mode + deterministic rubric-based local fallback</td>
+<td style="text-align:left">✅ Implemented</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Browser Integrity Gate</strong></td>
+<td style="text-align:left">Active fraud detection: tab switches, paste attempts, DevTools, fullscreen exits. Deterministic scoring &amp; auto-blocking</td>
+<td style="text-align:left">✅ Implemented</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Executive Dashboard</strong></td>
+<td style="text-align:left">Decision panel with metrics (total interviews, average score, advance/review counts), candidate listing, status filters</td>
+<td style="text-align:left">✅ Implemented</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Report System</strong></td>
+<td style="text-align:left">Detailed report with score circle, evidence grids (strengths/weaknesses with candidate quotes), recommendations, blind transcript, integrity audit log</td>
+<td style="text-align:left">✅ Implemented</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>4. Technology Stack</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">Layer</th>
+<th style="text-align:left">Technology</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Backend runtime</strong></td>
+<td style="text-align:left">Python 3.10+, FastAPI ^0.100+, Uvicorn, httpx, SQLAlchemy, aiosqlite</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>AI — Interview</strong></td>
+<td style="text-align:left"><strong>OpenAI Realtime API</strong> (<code>gpt-4o-mini-realtime-preview</code>) over WebRTC for full-duplex voice conversation with SIA</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>AI — Assessment</strong></td>
+<td style="text-align:left"><strong>OpenAI Chat Completions</strong> (<code>gpt-4o</code>) in JSON Mode for structured evaluation reports</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>AI — Fallback</strong></td>
+<td style="text-align:left"><strong>OpenAI Chat Completions</strong> (<code>gpt-4o-mini</code>) + <strong>OpenAI TTS</strong> (<code>tts-1</code>, voice: alloy) for text-mode fallback pipeline</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>AI — Local Fallback</strong></td>
+<td style="text-align:left">Deterministic rubric-based assessment engine (keyword matching across 4 dimensions with evidence quoting)</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Persistence</strong></td>
+<td style="text-align:left">Local JSON database (<code>reports.json</code>) + In-memory session integrity state</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Backend config</strong></td>
+<td style="text-align:left"><code>pydantic-settings</code> (.env file)</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Frontend</strong></td>
+<td style="text-align:left">Flutter (web-only), Google Fonts (Outfit), Material 3</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>State management</strong></td>
+<td style="text-align:left"><code>StatefulWidget</code> (<code>setState</code>) + JavaScript WebRTC callbacks via JS Interop</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Routing</strong></td>
+<td style="text-align:left">Flutter <code>Navigator</code> (push/pushReplacement)</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Auth</strong></td>
+<td style="text-align:left">Session URL parameter driven (link-based access, no user auth)</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Monorepo</strong></td>
+<td style="text-align:left">Flat multi-project layout (<code>frontend/</code> and <code>backend/</code>)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>5. Repository Layout</h2>
+<pre><code class="language-text">project-root/
+├── backend/                        # Python FastAPI backend
+│   ├── api/
+│   │   └── routes/                 # API Router definitions
+│   │       ├── assessment.py       # Assessment Engine: GPT-4o evaluation + local rubric fallback
+│   │       ├── integrity.py        # Browser Integrity Gate: telemetry tracking &amp; auto-blocking
+│   │       ├── interview.py        # Fallback chat pipeline: text completions + TTS audio
+│   │       ├── realtime.py         # WebRTC proxy: ephemeral token &amp; SDP negotiation
+│   │       └── ws_interview.py     # Optional WebSocket streaming chat router
+│   ├── core/
+│   │   ├── config.py               # Configuration (Pydantic Settings, .env loading)
+│   │   ├── prompts.py              # System prompts for SIA interviewer &amp; Assessment Engine
+│   │   └── session_store.py        # Persistence Layer: reports.json CRUD + in-memory integrity
+│   ├── main.py                     # Composition root: FastAPI app, CORS, router registration
+│   ├── requirements.txt            # Python dependencies
+│   └── .env                        # OPENAI_API_KEY
+│
+├── frontend/                       # Flutter web application
+│   ├── lib/
+│   │   ├── screens/
+│   │   │   ├── dashboard_screen.dart  # Executive HR Dashboard (metrics, candidate list)
+│   │   │   ├── interview_screen.dart  # Interview Room (SIA avatar, audio, transcript, controls)
+│   │   │   └── report_screen.dart     # Report Detail (score, evidence, transcript, audit)
+│   │   ├── services/
+│   │   │   ├── api_service.dart       # HTTP client for all backend API calls
+│   │   │   ├── realtime_service.dart  # Abstract realtime service definition
+│   │   │   ├── realtime_service_stub.dart  # Platform stub
+│   │   │   └── realtime_service_web.dart   # JS Interop WebRTC service
+│   │   └── main.dart               # App root: InitialScreen (Candidate Portal + consent)
+│   ├── web/
+│   │   ├── index.html              # Web host page
+│   │   └── realtime_webrtc.js      # JavaScript WebRTC controller (audio/data channels)
+│   ├── pubspec.yaml
+│   └── analysis_options.yaml
+│
+└── Aquitectua/                     # Architecture documentation
+    ├── ARCHITECTURE.md             # This document
+    ├── ARCHITECTURE.pdf            # Generated PDF version
+    ├── ARCHITECTURE.html           # Generated HTML version
+    └── generate_pdf.py             # MD → HTML → PDF pipeline (Playwright + Mermaid)
+</code></pre>
+<hr />
+<h2>6. Frontend Architecture</h2>
+<h3>6.1 Application Structure</h3>
+<p>The frontend is a <strong>single Flutter web application</strong> serving two distinct user experiences through navigation:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">Area</th>
+<th style="text-align:left">Entry Point</th>
+<th style="text-align:left">Target User</th>
+<th style="text-align:left">Screens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Candidate Portal</strong></td>
+<td style="text-align:left">Direct link</td>
+<td style="text-align:left">Candidate</td>
+<td style="text-align:left"><code>InitialScreen</code> → <code>InterviewScreen</code> → <code>ReportScreen</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Executive Dashboard</strong></td>
+<td style="text-align:left">&quot;Portal Ejecutivo&quot; button</td>
+<td style="text-align:left">Recruiter / Tech Lead</td>
+<td style="text-align:left"><code>DashboardScreen</code> → <code>ReportScreen</code></td>
+</tr>
+</tbody>
+</table>
+<h3>6.2 Candidate Portal (<code>InitialScreen</code>)</h3>
+<p>The entry screen provides the complete candidate onboarding experience:</p>
+<ul>
+<li><strong>Job Briefing Panel</strong> (dark theme): Displays role title (&quot;Entrevista técnica inicial para Flutter Developer&quot;), interview duration (12-15 min), modality (Voice or Text), and evaluation criteria (Score + evidence).</li>
+<li><strong>Preparation Panel</strong> (white card): Shows role details, interviewer info (SIA), evaluation dimensions (Architecture, State, Debugging, Testing), and restrictions.</li>
+<li><strong>Consent Gate</strong>: Checkbox requiring explicit acceptance before interview access. The candidate must confirm they understand they are speaking with an AI and authorize transcript processing.</li>
+<li><strong>Navigation</strong>: &quot;Iniciar entrevista&quot; → pushes <code>InterviewScreen</code>. &quot;Ver portal RRHH&quot; → pushes <code>DashboardScreen</code>.</li>
+</ul>
+<h3>6.3 Interview Room (<code>InterviewScreen</code>)</h3>
+<p>The main interview experience with the interactive SIA avatar:</p>
+<ul>
+<li>
+<p><strong>Interactive Avatar (SIA)</strong>: Center-screen circular avatar with dynamic visual states:</p>
+<ul>
+<li><code>connecting</code> — Setup animation</li>
+<li><code>listening</code> — Calm state, awaiting candidate speech</li>
+<li><code>speaking</code> — Animated pulse ring that scales the avatar bubble</li>
+<li><code>processing</code> — Thinking indicator</li>
+<li><code>interview_finished</code> — Completed state</li>
+</ul>
+</li>
+<li>
+<p><strong>Audio Management</strong>: WebRTC full-duplex audio via <code>RealtimeService</code> → <code>realtime_webrtc.js</code> → OpenAI Realtime API. Includes mute toggle control.</p>
+</li>
+<li>
+<p><strong>Live Transcript Panel</strong>: Side panel showing real-time conversation with role labels (SIA / Candidate), auto-scrolling, and incremental text updates.</p>
+</li>
+<li>
+<p><strong>Text Mode Fallback</strong>: Toggle to switch from voice to text input. Uses the <code>/chat</code> REST endpoint with TTS audio generation as base64.</p>
+</li>
+<li>
+<p><strong>Browser Integrity Tracking</strong>: Active telemetry hooks for <code>window_blur</code>, <code>tab_hidden</code>, <code>fullscreen_exit</code>, <code>paste_attempt</code>, <code>devtools_open</code>, and <code>keyboard_shortcut_attempt</code>.</p>
+</li>
+<li>
+<p><strong>Evaluation Trigger</strong>: &quot;Finalizar y evaluar&quot; button sends transcript + integrity data to the Assessment Engine.</p>
+</li>
+</ul>
+<h3>6.4 Executive Dashboard (<code>DashboardScreen</code>)</h3>
+<p>Decision panel for RRHH and hiring managers:</p>
+<ul>
+<li>
+<p><strong>Aggregate Metrics</strong>: Four KPI tiles showing:</p>
+<ul>
+<li>Total interviews completed</li>
+<li>Average score</li>
+<li>Candidates advancing</li>
+<li>Candidates requiring review</li>
+</ul>
+</li>
+<li>
+<p><strong>Candidate List</strong>: Scrollable list of all evaluated sessions showing:</p>
+<ul>
+<li>Score (0-100) with color-coded badge (green/amber/red)</li>
+<li>Session identifier</li>
+<li>Summary excerpt</li>
+<li>Confidence level</li>
+<li>Recommendation status pill (Avanza / Revisión técnica / No avanza)</li>
+<li>Creation timestamp</li>
+</ul>
+</li>
+</ul>
+<h3>6.5 Report Detail (<code>ReportScreen</code>)</h3>
+<p>Deep-dive assessment view for individual candidates:</p>
+<ul>
+<li><strong>Score Card</strong>: Dark hero section with circular score display, status pill, and confidence level.</li>
+<li><strong>Summary Card</strong>: AI-generated technical summary with actionable recommendation box.</li>
+<li><strong>Evidence Grid</strong>: Two-column layout:
+<ul>
+<li><strong>Positive Evidence</strong> (green): Strengths with literal candidate quotes</li>
+<li><strong>Risks &amp; Gaps</strong> (amber): Weaknesses with specific evidence</li>
+</ul>
+</li>
+<li><strong>Audit Panel</strong>: Side panel containing:
+<ul>
+<li>Integrity flags and warnings</li>
+<li>Full blind transcript (SIA / Candidato labeled messages)</li>
+<li>Chronological conversation history</li>
+</ul>
+</li>
+</ul>
+<hr />
+<h2>7. Backend Architecture</h2>
+<h3>7.1 Router-Service Structure</h3>
+<div class="mermaid-container"><pre class="mermaid">graph TD
+    Main["main.py<br>(Composition Root)"]
+    
+    subgraph Routes ["api/routes/"]
+        RT["realtime.py<br>WebRTC Proxy"]
+        IV["interview.py<br>Chat Fallback + TTS"]
+        AS["assessment.py<br>Assessment Engine"]
+        IG["integrity.py<br>Integrity Gate"]
+    end
+
+    subgraph Core ["core/"]
+        CFG["config.py<br>Settings"]
+        PR["prompts.py<br>AI Prompts"]
+        SS["session_store.py<br>Persistence"]
+    end
+
+    subgraph Storage ["Storage"]
+        DB[("reports.json")]
+        MEM[("In-memory<br>Integrity State")]
+    end
+
+    Main --> RT
+    Main --> IV
+    Main --> AS
+    Main --> IG
+
+    RT --> CFG
+    IV --> CFG
+    IV --> PR
+    AS --> CFG
+    AS --> PR
+    AS --> SS
+    IG --> SS
+
+    SS --> DB
+    IG --> MEM
+</pre></div>
+<h3>7.2 HTTP + WebSocket Routes</h3>
+<p>All endpoints are prefix-mapped and served on port <code>8001</code>:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">Method</th>
+<th style="text-align:left">Path</th>
+<th style="text-align:left">Module</th>
+<th style="text-align:left">Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>GET</strong></td>
+<td style="text-align:left"><code>/</code></td>
+<td style="text-align:left">main</td>
+<td style="text-align:left">Health check</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>POST</strong></td>
+<td style="text-align:left"><code>/api/realtime/session</code></td>
+<td style="text-align:left">realtime</td>
+<td style="text-align:left">Request ephemeral WebRTC token from OpenAI</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>POST</strong></td>
+<td style="text-align:left"><code>/api/realtime/sdp</code></td>
+<td style="text-align:left">realtime</td>
+<td style="text-align:left">Proxy SDP negotiation to OpenAI (CORS bypass)</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>POST</strong></td>
+<td style="text-align:left"><code>/api/interview/chat</code></td>
+<td style="text-align:left">interview</td>
+<td style="text-align:left">Text fallback: GPT-4o-mini response + TTS audio base64</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>POST</strong></td>
+<td style="text-align:left"><code>/api/interview/evaluate</code></td>
+<td style="text-align:left">assessment</td>
+<td style="text-align:left">Generate structured assessment report</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>GET</strong></td>
+<td style="text-align:left"><code>/api/interview/reports</code></td>
+<td style="text-align:left">assessment</td>
+<td style="text-align:left">List all stored evaluation reports</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>POST</strong></td>
+<td style="text-align:left"><code>/api/integrity/session/{id}/integrity-event</code></td>
+<td style="text-align:left">integrity</td>
+<td style="text-align:left">Log browser telemetry event, update integrity score</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>GET</strong></td>
+<td style="text-align:left"><code>/api/integrity/session/{id}</code></td>
+<td style="text-align:left">integrity</td>
+<td style="text-align:left">Get current session integrity state</td>
+</tr>
+</tbody>
+</table>
+<h3>7.3 AI Integration</h3>
+<p>The backend integrates three distinct AI capabilities:</p>
+<h4>SIA Interview Agent (Realtime)</h4>
+<ul>
+<li><strong>Model</strong>: <code>gpt-4o-mini-realtime-preview</code> over WebRTC</li>
+<li><strong>Prompt</strong>: <code>SYSTEM_PROMPT_INTERVIEWER</code> — Defines SIA's persona, interview flow (6 blocks), response rules, and follow-up strategies</li>
+<li><strong>Behavior</strong>: Adaptive questioning across architecture, state management, debugging/performance, and quality/testing. Requests concrete examples, penalizes generic answers, and closes with <code>[ENTREVISTA_FINALIZADA]</code> sentinel</li>
+</ul>
+<h4>Assessment Engine</h4>
+<ul>
+<li><strong>Primary</strong>: <code>gpt-4o</code> in JSON output mode with <code>SYSTEM_PROMPT_ASSESSMENT</code></li>
+<li><strong>Fallback</strong>: Deterministic local rubric engine evaluating 4 dimensions:
+<ul>
+<li>Architecture (clean architecture, layers, repository patterns)</li>
+<li>State management (Riverpod, Bloc, Provider)</li>
+<li>Testing (unit, widget, integration, mocks)</li>
+<li>Problem solving (performance, debugging, cache, offline)</li>
+</ul>
+</li>
+<li><strong>Output</strong>: Normalized report with score (0-100), summary, strengths[], weaknesses[], reason_code, confidence_level, integrity_flags[], recommendation</li>
+</ul>
+<h4>Text Chat Fallback</h4>
+<ul>
+<li><strong>Model</strong>: <code>gpt-4o-mini</code> for text responses</li>
+<li><strong>TTS</strong>: <code>tts-1</code> (voice: alloy) generating base64 audio</li>
+</ul>
+<h3>7.4 Assessment Evaluation Pipeline</h3>
+<div class="mermaid-container"><pre class="mermaid">flowchart TD
+    REQ["POST /evaluate<br>(transcript, session_id, integrity)"]
+    
+    INTCHECK{Integrity Score < 30<br>or status = invalid?}
+    KEYCHECK{OpenAI API Key<br>configured?}
+    
+    INVALID["Local Assessment:<br>Session Invalidated<br>score=0, blocking=true"]
+    
+    GPT["GPT-4o Assessment<br>JSON Mode + Rubric Prompt"]
+    LOCAL["Local Rubric Fallback<br>Keyword matching + Evidence quoting"]
+    
+    NORMALIZE["Normalize Report<br>(clamp score, validate fields)"]
+    SAVE["Save to reports.json"]
+    RETURN["Return Report"]
+
+    REQ --> INTCHECK
+    INTCHECK -->|Yes| INVALID --> SAVE
+    INTCHECK -->|No| KEYCHECK
+    KEYCHECK -->|No| LOCAL --> NORMALIZE
+    KEYCHECK -->|Yes| GPT
+    GPT -->|Success| NORMALIZE --> SAVE --> RETURN
+    GPT -->|Error| LOCAL
+</pre></div>
+<h3>7.5 Browser Integrity Gate</h3>
+<p>Active client-side telemetry with deterministic server-side scoring:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">Event</th>
+<th style="text-align:left">Score Penalty</th>
+<th style="text-align:left">Condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><code>window_blur</code></td>
+<td style="text-align:left">−2 pts</td>
+<td style="text-align:left">Unfocused &gt; 2 seconds</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>tab_hidden</code></td>
+<td style="text-align:left">−5 pts / −15 pts</td>
+<td style="text-align:left">&lt; 3s / ≥ 3s hidden</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>fullscreen_exit</code></td>
+<td style="text-align:left">−25 pts</td>
+<td style="text-align:left">Any exit</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>paste_attempt</code></td>
+<td style="text-align:left">−25 pts</td>
+<td style="text-align:left">Any paste</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>possible_devtools_open</code></td>
+<td style="text-align:left">−30 pts</td>
+<td style="text-align:left">Detected</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>keyboard_shortcut_attempt</code></td>
+<td style="text-align:left">−10 pts</td>
+<td style="text-align:left">Intercepted</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Auto-invalidation triggers</strong> (session becomes <code>blocking: true</code>):</p>
+<ul>
+<li>2+ fullscreen exits</li>
+<li>Tab hidden ≥ 20 seconds cumulative</li>
+<li>Any paste attempt detected</li>
+<li>Score falls below 30</li>
+</ul>
+<h3>7.6 Persistence</h3>
+<ul>
+<li><strong><code>reports.json</code></strong>: JSON file database storing all evaluation reports. Each entry contains: score, summary, strengths, weaknesses, reason_code, confidence_level, integrity_flags, invalid_session, recommendation, created_at, and full transcript.</li>
+<li><strong>In-memory store</strong>: Active session integrity state (score, event counts, cumulative durations) — reset on server restart.</li>
+</ul>
+<hr />
+<h2>8. Live Interview Flow</h2>
+<div class="mermaid-container"><pre class="mermaid">sequenceDiagram
+    autonumber
+    actor Candidate
+    participant Portal as Candidate Portal
+    participant Room as Interview Room
+    participant BE as Backend
+    participant OAI as OpenAI API
+    participant DB as reports.json
+
+    Candidate->>Portal: Opens link
+    Portal->>Portal: Display job briefing & preparation
+    Candidate->>Portal: Accept consent checkbox
+    Candidate->>Room: Click "Iniciar entrevista"
+    
+    Room->>BE: POST /api/realtime/session
+    BE->>OAI: Request ephemeral token
+    OAI-->>BE: Return token (ek_...)
+    BE-->>Room: Return token
+    
+    Room->>Room: Capture microphone (getUserMedia)
+    Room->>Room: Generate WebRTC SDP Offer
+    Room->>BE: POST /api/realtime/sdp
+    BE->>OAI: Proxy SDP Offer
+    OAI-->>BE: SDP Answer
+    BE-->>Room: SDP Answer
+    
+    Room->>OAI: Establish WebRTC connection (direct)
+    Note over Room,OAI: Full-duplex audio + data channel
+
+    loop Interview (4-5 technical questions)
+        OAI-->>Room: SIA voice audio + transcript deltas
+        Room->>Room: Animate avatar pulse + render captions
+        Candidate->>Room: Speak response
+        Room->>OAI: Stream mic audio (16kHz PCM16)
+        
+        opt Browser Integrity Check
+            Room->>BE: POST /integrity-event
+            BE->>BE: Update score & check thresholds
+            BE-->>Room: Warning or auto-block signal
+        end
+    end
+
+    Candidate->>Room: Click "Finalizar y evaluar"
+    Room->>BE: POST /evaluate (transcript, integrity)
+    BE->>OAI: GPT-4o assessment (JSON mode)
+    OAI-->>BE: Structured evaluation report
+    BE->>DB: Save report
+    BE-->>Room: Return report
+    Room->>Candidate: Navigate to Report Screen
+</pre></div>
+<hr />
+<h2>9. Assessment Report Structure</h2>
+<p>Each generated report contains the following fields:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">Field</th>
+<th style="text-align:left">Type</th>
+<th style="text-align:left">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><code>score</code></td>
+<td style="text-align:left"><code>int (0-100)</code></td>
+<td style="text-align:left">Composite technical score</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>summary</code></td>
+<td style="text-align:left"><code>str</code></td>
+<td style="text-align:left">2-4 sentence technical summary</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>strengths</code></td>
+<td style="text-align:left"><code>List[str]</code></td>
+<td style="text-align:left">Evidence-backed positive signals with literal quotes</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>weaknesses</code></td>
+<td style="text-align:left"><code>List[str]</code></td>
+<td style="text-align:left">Risk areas with specific evidence</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>reason_code</code></td>
+<td style="text-align:left"><code>enum</code></td>
+<td style="text-align:left"><code>advance</code> (≥75) / <code>additional_ai_assessment</code> (55-74) / <code>not_advance</code> (&lt;55)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>confidence_level</code></td>
+<td style="text-align:left"><code>enum</code></td>
+<td style="text-align:left"><code>high</code> (≥120 words) / <code>medium</code> (≥50) / <code>low</code> (&lt;50)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>integrity_flags</code></td>
+<td style="text-align:left"><code>List[str]</code></td>
+<td style="text-align:left">Audit flags (e.g., <code>secure_web_integrity_failed</code>, <code>openai_assessment_fallback</code>)</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>invalid_session</code></td>
+<td style="text-align:left"><code>bool</code></td>
+<td style="text-align:left">Whether integrity gate invalidated the session</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>recommendation</code></td>
+<td style="text-align:left"><code>str</code></td>
+<td style="text-align:left">Actionable next step for RRHH</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>created_at</code></td>
+<td style="text-align:left"><code>str</code></td>
+<td style="text-align:left">ISO timestamp</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>transcript</code></td>
+<td style="text-align:left"><code>List[dict]</code></td>
+<td style="text-align:left">Full conversation ({role, content} pairs)</td>
+</tr>
+</tbody>
+</table>
+<h3>Evaluation Rubric (Flutter Semi Senior)</h3>
+<p><strong>Local fallback engine</strong> (<code>assessment.py</code>) — 4 equally-weighted dimensions, 12 pts each:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">Dimension</th>
+<th style="text-align:left">Keywords Tracked</th>
+<th style="text-align:left">Score Contribution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">Architecture</td>
+<td style="text-align:left"><code>clean architecture</code>, <code>capas</code>, <code>repository</code>, <code>domain</code>, <code>data</code></td>
+<td style="text-align:left">+12 pts</td>
+</tr>
+<tr>
+<td style="text-align:left">State Management</td>
+<td style="text-align:left"><code>riverpod</code>, <code>bloc</code>, <code>provider</code>, <code>state</code>, <code>cubit</code></td>
+<td style="text-align:left">+12 pts</td>
+</tr>
+<tr>
+<td style="text-align:left">Testing</td>
+<td style="text-align:left"><code>test</code>, <code>widget test</code>, <code>unit</code>, <code>mock</code>, <code>integration</code></td>
+<td style="text-align:left">+12 pts</td>
+</tr>
+<tr>
+<td style="text-align:left">Problem Solving</td>
+<td style="text-align:left"><code>performance</code>, <code>debug</code>, <code>cache</code>, <code>offline</code>, <code>optim</code></td>
+<td style="text-align:left">+12 pts</td>
+</tr>
+</tbody>
+</table>
+<p>Base score: 35 pts. Detail bonus: +5 pts per 35 words of candidate text (max +15 pts). Total max: 95 pts (capped by integrity score).</p>
+<p><strong>GPT-4o assessment</strong> (<code>SYSTEM_PROMPT_ASSESSMENT</code>) adds a 5th dimension — <strong>Technical Communication</strong> — evaluated qualitatively alongside the above four.</p>
+<hr />
+<h2>10. Message Protocol (WebRTC Data Channel)</h2>
+<h4>Client → Server</h4>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">Type</th>
+<th style="text-align:left">Payload</th>
+<th style="text-align:left">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>audio</strong></td>
+<td style="text-align:left"><code>data</code> (base64 PCM16 @ 16 kHz)</td>
+<td style="text-align:left">Candidate audio chunk</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>end</strong></td>
+<td style="text-align:left">—</td>
+<td style="text-align:left">Candidate ends the interview</td>
+</tr>
+</tbody>
+</table>
+<h4>Server → Client</h4>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">Type</th>
+<th style="text-align:left">Payload</th>
+<th style="text-align:left">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>session</strong></td>
+<td style="text-align:left"><code>sessionId</code>, <code>restored</code></td>
+<td style="text-align:left">Session created or restored</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>ready</strong></td>
+<td style="text-align:left">—</td>
+<td style="text-align:left">Setup complete</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>audio</strong></td>
+<td style="text-align:left"><code>data</code> (base64 PCM16 @ 24 kHz)</td>
+<td style="text-align:left">SIA speech audio</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>input_transcript</strong></td>
+<td style="text-align:left"><code>text</code></td>
+<td style="text-align:left">Incremental candidate transcript</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>output_transcript</strong></td>
+<td style="text-align:left"><code>text</code></td>
+<td style="text-align:left">Incremental SIA transcript</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>turn_complete</strong></td>
+<td style="text-align:left">—</td>
+<td style="text-align:left">Turn finished</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>generation_complete</strong></td>
+<td style="text-align:left">—</td>
+<td style="text-align:left">Model finished generating</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>interrupted</strong></td>
+<td style="text-align:left">—</td>
+<td style="text-align:left">Barge-in detected</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>interview_complete</strong></td>
+<td style="text-align:left">—</td>
+<td style="text-align:left">Interview ended</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>timeout</strong></td>
+<td style="text-align:left">—</td>
+<td style="text-align:left">Session expired</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>error</strong></td>
+<td style="text-align:left"><code>message</code></td>
+<td style="text-align:left">Error</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>disconnected</strong></td>
+<td style="text-align:left">—</td>
+<td style="text-align:left">Connection closed</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>11. Configuration &amp; Environments</h2>
+<h3>Backend — .env</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">Key</th>
+<th style="text-align:left">Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong><code>OPENAI_API_KEY</code></strong></td>
+<td style="text-align:left">OpenAI authentication (required for tokens, completions, TTS)</td>
+</tr>
+</tbody>
+</table>
+<h3>Frontend</h3>
+<ul>
+<li><strong><code>baseUrl</code></strong>: <code>http://127.0.0.1:8001/api</code> (defined in <code>api_service.dart</code>)</li>
+<li><strong><code>_backendUrl</code></strong>: <code>http://127.0.0.1:8001</code> (defined in <code>realtime_service_web.dart</code>)</li>
+</ul>
+<hr />
+<h2>12. Build, Test &amp; CI/CD</h2>
+<h3>Backend</h3>
+<p>Run from <code>backend/</code>:</p>
+<pre><code class="language-bash">python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+python main.py   # Starts on http://0.0.0.0:8001
+</code></pre>
+<h3>Frontend</h3>
+<p>Run from <code>frontend/</code>:</p>
+<pre><code class="language-bash">flutter pub get
+flutter run -d chrome
+</code></pre>
+<hr />
+<h2>13. Architecture Invariants</h2>
+<ul>
+<li><strong>Web-only:</strong> No mobile/desktop platform folders exist.</li>
+<li><strong>Single package source:</strong> Client code in <code>frontend/</code>, backend in <code>backend/</code>.</li>
+<li><strong>Backend domain purity:</strong> Prompts and config in <code>core/</code>, fully separated from routing.</li>
+<li><strong>Single composition root:</strong> <code>main.py</code> (backend), <code>main.dart</code> (frontend).</li>
+<li><strong>Server-mediated AI:</strong> The browser never holds the OpenAI API Key.</li>
+<li><strong>Human-in-the-loop:</strong> The system generates recommendations; the final hiring decision is always human.</li>
+<li><strong>Evidence-based assessment:</strong> Every strength and weakness must cite literal candidate evidence.</li>
+<li><strong>No biometric evaluation:</strong> The system does not analyze facial expressions, tone, accent, appearance, or emotions.</li>
+</ul>
+
+    </div>
+</body>
+</html>
